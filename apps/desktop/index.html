@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tapetum Sentinel — Model-Agnostic Result Pool & Multi-Enhancer Workbench</title>
+  <link rel="stylesheet" href="/ui/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-eye" aria-hidden="true"></div>
+      <div>
+        <h1>Tapetum Sentinel</h1>
+        <p class="subtitle">Model-Agnostic Enhancement & Detection · Decoupled Producer–Consumer Result Pool</p>
+      </div>
+    </div>
+    <div class="status-pills" id="system-status">
+      <span class="pill" id="pill-enhancers">Enhancers: ...</span>
+      <span class="pill" id="pill-mode">Offline Ready</span>
+      <span class="pill" id="pill-ollama">LLM: Checking...</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Rail: Decoupled Pool Pipeline Launcher & Mission List -->
+    <aside class="panel sidebar">
+      <section class="card">
+        <h2>Launch Result-Pool Pipeline</h2>
+        <form id="mission-form">
+          <label>
+            Mission Name
+            <input type="text" name="name" placeholder="e.g. Sector-4 Night Comparison" />
+          </label>
+          <label>
+            Detection Task
+            <select name="task" id="task-select" required></select>
+          </label>
+          <label>
+            Detection Model (Optional Override)
+            <select name="detector_model_id" id="detector-select">
+              <option value="">Use Active Task Model</option>
+            </select>
+          </label>
+          <div class="model-meta" id="selected-model-meta">Loading task registry...</div>
+
+          <div class="enhancer-picker">
+            <span class="picker-title">Image Enhancement Models (Parallel Producers)</span>
+            <div id="enhancer-checkboxes" class="checkbox-grid"></div>
+          </div>
+
+          <label>
+            Drone Video or Image
+            <input type="file" name="media" accept="image/*,video/*" required />
+          </label>
+          <label>
+            Optional Telemetry (JSON / DJI SRT / CSV)
+            <input type="file" name="telemetry" accept=".json,.srt,.csv,.txt" />
+          </label>
+
+          <div class="grid-2">
+            <label>
+              Sample FPS
+              <input type="number" name="sample_fps" value="1.0" step="0.5" min="0.1" max="10" />
+            </label>
+            <label>
+              Min Confidence
+              <input type="number" name="confidence_threshold" value="0.25" step="0.05" min="0.05" max="0.95" />
+            </label>
+          </div>
+
+          <button type="submit" class="btn-primary" id="analyze-btn">
+            Ingest & Start Independent Workers
+          </button>
+        </form>
+        <div class="status-msg" id="mission-form-status"></div>
+      </section>
+
+      <section class="card">
+        <h2>Analyzed Missions</h2>
+        <div id="mission-list" class="list-stack"></div>
+      </section>
+    </aside>
+
+    <!-- Center Stage: Multi-Enhancer Comparison Grid + Single Frame Evidence + Live Pool Monitor -->
+    <section class="panel center-stage">
+      <div class="stage-header">
+        <div>
+          <h2 id="active-mission-title">Select or Analyze a Mission</h2>
+          <p class="muted" id="active-mission-meta">No mission loaded yet.</p>
+        </div>
+        <div class="variant-tabs" role="tablist">
+          <button class="tab active" data-mode="compare-enhanced">Compare Enhanced</button>
+          <button class="tab" data-mode="compare-detected">Compare Detections</button>
+          <button class="tab" data-mode="single-annotated">Single Evidence</button>
+          <button class="tab" data-mode="single-original">Raw Frame</button>
+        </div>
+      </div>
+
+      <!-- Comparison Grid View -->
+      <div id="comparison-grid" class="comparison-grid">
+        <div class="viewer-empty">
+          Upload a video or low-light image and select multiple enhancement models to compare
+          visual enhancement quality and object detection results side by side in real time.
+        </div>
+      </div>
+
+      <!-- Single Image Evidence View -->
+      <div id="single-viewer-shell" class="viewer-shell hidden">
+        <img id="evidence-image" alt="Mission evidence frame" />
+      </div>
+
+      <div class="scrubber-bar">
+        <button id="prev-frame" class="btn-secondary" disabled>Prev</button>
+        <input type="range" id="frame-slider" min="0" max="0" value="0" disabled />
+        <button id="next-frame" class="btn-secondary" disabled>Next</button>
+        <span id="frame-readout" class="mono">Frame 0 / 0</span>
+      </div>
+
+      <div class="telemetry-strip" id="telemetry-strip">
+        <span>Pool Frames: —</span>
+        <span>GPS: —</span>
+        <span>Altitude: —</span>
+        <span>Timestamp: —</span>
+      </div>
+
+      <!-- Live Decoupled Result Pool Monitor + On-Demand Stage Triggers -->
+      <section class="card">
+        <div class="pool-header">
+          <div>
+            <h3>Independent Producer → Result Pool → Consumer Status</h3>
+            <p class="muted small">Enhancement producers publish frames to the pool; detection consumers process them concurrently.</p>
+          </div>
+          <div class="pool-quick-actions">
+            <select id="add-enhancer-select"></select>
+            <button id="add-enhancer-btn" class="btn-small">+ Run Enhancer on Pool</button>
+          </div>
+        </div>
+        <div class="sub-grid">
+          <div>
+            <h4 class="sub-title">Enhancement Producers</h4>
+            <div id="pool-enhancements" class="list-stack compact"></div>
+          </div>
+          <div>
+            <h4 class="sub-title">Detection Consumers</h4>
+            <div id="pool-detections" class="list-stack compact"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="sub-grid">
+        <div class="card">
+          <h3>Persistent Tracks</h3>
+          <div id="tracks-list" class="list-stack compact"></div>
+        </div>
+        <div class="card">
+          <h3>Frame Detections</h3>
+          <div id="detections-list" class="list-stack compact"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Rail: Evidence-Backed Q&A & Validated Feedback Loop -->
+    <aside class="panel right-rail">
+      <section class="card qa-card">
+        <h2>Local LLM / Evidence Q&A</h2>
+        <p class="muted small">Ask in English or Turkish. Every answer cites verified frames, tracks & GPS.</p>
+        <form id="qa-form" class="qa-form">
+          <input type="text" id="qa-input" placeholder="e.g. Kaç tespit var? / What was detected?" required />
+          <button type="submit" class="btn-primary">Ask</button>
+        </form>
+        <div id="qa-response" class="qa-response hidden"></div>
+        <div id="qa-citations" class="list-stack compact"></div>
+      </section>
+
+      <section class="card">
+        <h2>Validated Feedback Loop</h2>
+        <form id="feedback-form" class="compact-form">
+          <div class="grid-2">
+            <label>
+              Type
+              <select name="feedback_type" id="fb-type">
+                <option value="missed_detection">Missed Detection</option>
+                <option value="false_positive">False Positive</option>
+                <option value="wrong_class">Wrong Class</option>
+                <option value="poor_bbox">Poor Bounding Box</option>
+              </select>
+            </label>
+            <label>
+              Proposed Class
+              <input type="text" name="proposed_class" id="fb-class" placeholder="e.g. vehicle" />
+            </label>
+          </div>
+          <label>
+            Detection ID (optional for missed detection)
+            <input type="text" name="detection_id" id="fb-det-id" placeholder="det-..." />
+          </label>
+          <div class="grid-4">
+            <input type="number" name="x1" placeholder="x1" step="1" />
+            <input type="number" name="y1" placeholder="y1" step="1" />
+            <input type="number" name="x2" placeholder="x2" step="1" />
+            <input type="number" name="y2" placeholder="y2" step="1" />
+          </div>
+          <label>
+            Notes
+            <input type="text" name="notes" placeholder="Operator correction notes" />
+          </label>
+          <button type="submit" class="btn-secondary">Submit Correction for Validation</button>
+        </form>
+        <div class="status-msg" id="feedback-status"></div>
+
+        <div class="feedback-header">
+          <h3>Review Queue</h3>
+          <button id="export-dataset-btn" class="btn-small">Export Approved YOLO Dataset</button>
+        </div>
+        <div id="feedback-list" class="list-stack compact"></div>
+      </section>
+    </aside>
+  </main>
+
+  <script src="/ui/app.js"></script>
+</body>
+</html>

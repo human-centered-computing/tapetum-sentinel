@@ -1,0 +1,53 @@
+schema_version: 1
+
+enhancers:
+  passthrough:
+    display_name: Original (No Enhancement)
+    description: Unmodified baseline frame for side-by-side comparison against enhancement models.
+    provider: builtin
+    algorithm: passthrough
+    status: active
+    default_params: {}
+
+  retinex_tapetum:
+    display_name: Retinex Tapetum (MSRCR + Shadow Gain)
+    description: Multi-Scale Retinex with Color Restoration and Tapetum-inspired low-light shadow lift.
+    provider: builtin
+    algorithm: retinex_tapetum
+    status: active
+    default_params:
+      tapetum_gain: 1.45
+      gamma: 0.78
+      blend_strength: 0.80
+      force: true
+
+  clahe_local_contrast:
+    display_name: Adaptive CLAHE Local Contrast
+    description: Tile-based clip-limited adaptive histogram equalization preserving edges and suppressing noise amplification.
+    provider: builtin
+    algorithm: clahe_local_contrast
+    status: active
+    default_params:
+      grid_size: 4
+      clip_limit: 2.5
+      blend_strength: 0.85
+
+  zero_dce_curve:
+    display_name: Zero-DCE Light Curve
+    description: Iterative quadratic light-enhancement curve (Zero-DCE formulation) for rapid low-light exposure recovery.
+    provider: builtin
+    algorithm: zero_dce_curve
+    status: active
+    default_params:
+      iterations: 6
+      alpha_strength: 0.85
+
+  gamma_hdr_fusion:
+    display_name: Multi-Exposure HDR Fusion
+    description: Synthetic multi-exposure bracketing fused by local contrast and well-exposedness weights.
+    provider: builtin
+    algorithm: gamma_hdr_fusion
+    status: active
+    default_params:
+      gammas: [0.45, 0.80, 1.25]
+      contrast_weight: 0.55
