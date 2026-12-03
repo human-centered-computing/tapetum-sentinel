@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tapetum-sentinel"
+version = "0.2.0"
+description = "Open-source, human-centered, offline-capable video intelligence platform for drone and field imagery."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.30.0",
+    "pydantic>=2.7.0",
+    "PyYAML>=6.0.1",
+    "numpy>=1.26.0",
+    "Pillow>=10.3.0",
+    "httpx>=0.27.0",
+    "python-multipart>=0.0.9",
+    "av>=12.0.0",
+]
+
+[project.optional-dependencies]
+ml = [
+    "ultralytics>=8.2.0",
+    "huggingface_hub>=0.23.0",
+]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

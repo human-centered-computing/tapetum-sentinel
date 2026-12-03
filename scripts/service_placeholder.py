@@ -1,7 +1,6 @@
-import os
-import time
+"""Backward-compatible wrapper delegating to scripts.run_service."""
 
-service_name = os.getenv("SERVICE_NAME", "unknown")
-print(f"Tapetum Sentinel placeholder service started: {service_name}", flush=True)
-while True:
-    time.sleep(3600)
+from scripts.run_service import main
+
+if __name__ == "__main__":
+    main()

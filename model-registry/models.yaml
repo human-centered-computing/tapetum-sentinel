@@ -9,6 +9,13 @@ models:
     artifact: best.pt
     framework: ultralytics
     status: planned
+    release_notes: Initial baseline aerial object detection model definition.
+    classes:
+      - person
+      - vehicle
+      - building
+      - water_craft
+      - anomaly
 
   disaster-v1:
     task: disaster
@@ -18,6 +25,13 @@ models:
     artifact: best.pt
     framework: ultralytics
     status: planned
+    release_notes: Initial disaster response and damage assessment model definition.
+    classes:
+      - survivor
+      - damaged_structure
+      - flooded_zone
+      - fire_hotspot
+      - rescue_vehicle
 
   agriculture-v1:
     task: agriculture
@@ -27,6 +41,13 @@ models:
     artifact: best.pt
     framework: ultralytics
     status: planned
+    release_notes: Initial agricultural monitoring model definition.
+    classes:
+      - stressed_crop
+      - irrigation_leak
+      - livestock
+      - tractor
+      - bare_patch
 
   security-v1:
     task: security
@@ -36,3 +57,10 @@ models:
     artifact: best.pt
     framework: ultralytics
     status: planned
+    release_notes: Initial permitted safety and security monitoring model definition.
+    classes:
+      - person
+      - vehicle
+      - perimeter_breach
+      - unattended_object
+      - light_source

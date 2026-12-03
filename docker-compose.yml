@@ -3,15 +3,27 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile.api
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      TAPETUM_DATA_DIR: /data
+      TAPETUM_MODEL_CACHE_DIR: /models
+      TAPETUM_REGISTRY_DIR: /app/model-registry
+      ENHANCEMENT_SERVICE_URL: http://enhancement:8001
+      DETECTION_SERVICE_URL: http://detection:8002
+      OLLAMA_BASE_URL: http://local-llm:11434
+      OFFLINE_MODE: "true"
     ports:
       - "8000:8000"
     volumes:
       - model-cache:/models
       - app-data:/data
     depends_on:
-      - detection
       - enhancement
+      - detection
+      - tracking
+      - knowledge
 
   enhancement:
     build:
@@ -19,6 +31,7 @@ services:
       dockerfile: docker/Dockerfile.service
     environment:
       SERVICE_NAME: enhancement
+      SERVICE_PORT: "8001"
     volumes:
       - model-cache:/models
 
@@ -28,8 +41,31 @@ services:
       dockerfile: docker/Dockerfile.service
     environment:
       SERVICE_NAME: detection
+      SERVICE_PORT: "8002"
+      TAPETUM_MODEL_CACHE_DIR: /models
+      TAPETUM_REGISTRY_DIR: /app/model-registry
+      OFFLINE_MODE: "true"
     volumes:
       - model-cache:/models
+
+  tracking:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+    environment:
+      SERVICE_NAME: tracking
+      SERVICE_PORT: "8003"
+
+  knowledge:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+    environment:
+      SERVICE_NAME: knowledge
+      SERVICE_PORT: "8004"
+      TAPETUM_DATA_DIR: /data
+    volumes:
+      - app-data:/data
 
   local-llm:
     image: ollama/ollama:latest
