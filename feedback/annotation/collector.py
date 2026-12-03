@@ -54,6 +54,10 @@ class FeedbackCollector:
                 raise FeedbackValidationError(
                     f"Detection '{submission.detection_id}' not found in mission '{submission.mission_id}'."
                 )
+            if int(det["frame_index"]) != submission.frame_index:
+                raise FeedbackValidationError(
+                    f"Detection '{submission.detection_id}' does not belong to frame {submission.frame_index}."
+                )
             original_class = str(det["class_name"])
 
         image_path_str = frame.get("enhanced_image_path") or frame.get("original_image_path")

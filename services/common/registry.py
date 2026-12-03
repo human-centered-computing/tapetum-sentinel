@@ -72,6 +72,8 @@ class ModelRegistry:
             )
 
         self._load_state()
+        for model_id, entry in self._state.get("registered_models", {}).items():
+            self._models[model_id] = ModelEntry.model_validate(entry)
 
         self._tasks = {}
         for task_id, entry in (raw_tasks.get("tasks") or {}).items():
@@ -94,6 +96,7 @@ class ModelRegistry:
                 self._state = json.loads(self.state_file.read_text(encoding="utf-8"))
                 self._state.setdefault("overrides", {})
                 self._state.setdefault("history", {})
+                self._state.setdefault("registered_models", {})
                 return
             except json.JSONDecodeError:
                 pass
@@ -134,7 +137,9 @@ class ModelRegistry:
         return self._models[task.active_model]
 
     def register_local_candidate(self, model: ModelEntry) -> ModelEntry:
-        """Register an in-memory/local candidate model (e.g. post-training or tests)."""
+        """Register a candidate model and persist its definition for restart/rollback."""
+        self._state.setdefault("registered_models", {})[model.model_id] = model.model_dump(mode="json")
+        self._save_state()
         self._models[model.model_id] = model
         return model
 

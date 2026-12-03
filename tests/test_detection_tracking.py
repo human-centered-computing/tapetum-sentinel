@@ -91,3 +91,24 @@ def test_parse_json_and_csv_telemetry() -> None:
     )
     assert len(csv_samples) == 1
     assert csv_samples[0].geo.altitude_m == 80.0
+
+
+def test_http_detector_supports_list_and_wrapped_responses(monkeypatch) -> None:
+    import httpx
+
+    from services.common.contracts import ModelEntry
+    from services.detection.backends import HTTPDetectorBackend
+
+    model = ModelEntry(model_id="http", task="disaster", classes=["survivor"])
+    item = {"bbox": [1, 2, 10, 12], "class_name": "survivor", "confidence": 0.9}
+    for payload in ([item], {"detections": [item]}):
+        monkeypatch.setattr(
+            httpx, "post", lambda url, **kwargs: httpx.Response(
+                200, json=payload, request=httpx.Request("POST", url)
+            )
+        )
+        results = HTTPDetectorBackend("http://example.invalid").predict(
+            np.zeros((20, 20, 3), dtype=np.uint8), model, 0, 0.0
+        )
+        assert len(results) == 1
+        assert results[0].class_name == "survivor"

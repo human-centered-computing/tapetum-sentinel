@@ -190,3 +190,22 @@ def test_validated_feedback_loop_and_leakage_free_export(tmp_path: Path) -> None
     report = validate_dataset_version(summary.output_dir)
     assert report.valid is True, report.errors
     assert report.dataset_version == "general-v1-test"
+
+
+def test_feedback_rejects_detection_from_another_frame(tmp_path: Path) -> None:
+    db = tmp_path / "tapetum.db"
+    store = KnowledgeStore(db)
+    registry = ModelRegistry(REPO_ROOT / "model-registry", tmp_path / "models")
+    collector = FeedbackCollector(db, store=store, registry=registry)
+    det_id = _create_mission_in_store(store, tmp_path / "imgs", "msn-frame", seed=7)
+    import sqlite3
+    with sqlite3.connect(db) as conn:
+        conn.execute(
+            "INSERT INTO frames (mission_id, frame_index, timestamp_sec, width, height) VALUES (?, 1, 1.0, 160, 120)",
+            ("msn-frame",),
+        )
+    with pytest.raises(FeedbackValidationError, match="does not belong to frame"):
+        collector.submit(FeedbackSubmission(
+            mission_id="msn-frame", frame_index=1, detection_id=det_id,
+            feedback_type="false_positive",
+        ))

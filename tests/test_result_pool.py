@@ -258,3 +258,40 @@ def test_pool_api_multi_enhancer_comparison_and_independent_triggers(tmp_path: P
     )
     assert qa.status_code == 200
     assert qa.json()["grounded"] is True
+
+
+def test_failed_primary_enhancer_cannot_publish_completed_mission(tmp_path: Path) -> None:
+    app = create_app(_test_settings(tmp_path))
+    coordinator = app.state.pool_coordinator
+    pool_store = app.state.pool_store
+
+    def fail(image, params):
+        raise RuntimeError("test enhancement failure")
+
+    app.state.enhancer_registry.register_callable(
+        enhancer_id="failing", display_name="Failing enhancer", fn=fail
+    )
+    video = _write_dark_drone_mp4(tmp_path / "failure.mp4", frames=3)
+    mission_id = coordinator.ingest_mission(
+        source_path=video, name="Failure test", task_id="disaster", sample_fps=2.0
+    )["mission_id"]
+    er = coordinator.start_enhancement_run(mission_id=mission_id, enhancer_id="failing")
+    dr = coordinator.start_detection_run(
+        mission_id=mission_id, enhancement_run_id=er["enhancement_run_id"],
+        task_id="disaster", sync_to_knowledge=True,
+    )
+    coordinator.wait_for_runs([er["enhancement_run_id"], dr["detection_run_id"]])
+    assert pool_store.get_enhancement_run(er["enhancement_run_id"])["status"] == "failed"
+    det = pool_store.get_detection_run(dr["detection_run_id"])
+    assert det["status"] == "failed"
+    assert "test enhancement failure" in det["error_message"]
+    assert app.state.store.get_mission(mission_id).status == "failed"
+    assert not app.state.store.get_mission_frames(mission_id)
+    extra = coordinator.start_enhancement_run(mission_id=mission_id, enhancer_id="passthrough")
+    secondary = coordinator.start_detection_run(
+        mission_id=mission_id, enhancement_run_id=extra["enhancement_run_id"],
+        task_id="disaster", sync_to_knowledge=False,
+    )
+    coordinator.wait_for_runs([extra["enhancement_run_id"], secondary["detection_run_id"]])
+    assert pool_store.get_detection_run(secondary["detection_run_id"])["status"] == "completed"
+    assert app.state.store.get_mission(mission_id).status == "failed"

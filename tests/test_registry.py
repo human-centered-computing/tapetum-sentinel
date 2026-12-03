@@ -38,6 +38,8 @@ def test_registry_manual_activation_and_rollback(tmp_path: Path) -> None:
     assert activated.previous_model == "disaster-v1"
     assert registry.resolve_task("disaster").model_id == "disaster-v2"
 
+    registry = ModelRegistry(REPO_ROOT / "model-registry", tmp_path / "models")
+    assert registry.resolve_task("disaster") == candidate
     rolled_back = registry.rollback_task("disaster", approved_by="lead-reviewer")
     assert rolled_back.active_model == "disaster-v1"
     assert rolled_back.previous_model is None

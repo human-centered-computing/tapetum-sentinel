@@ -318,7 +318,7 @@ class HTTPDetectorBackend:
         )
         response.raise_for_status()
         payload = response.json()
-        raw_items = payload.get("detections", payload if isinstance(payload, list) else [])
+        raw_items = payload if isinstance(payload, list) else payload.get("detections", []) if isinstance(payload, dict) else []
         results: list[Detection] = []
         for item in raw_items:
             if isinstance(item, dict) and "bbox" in item and "detection_id" in item:

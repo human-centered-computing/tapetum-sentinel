@@ -381,16 +381,15 @@ class PoolCoordinator:
                         if not self.pool_store.get_unconsumed_enhanced_items(
                             enhancement_run_id, det_run_id
                         ):
+                            if current_enh is None or current_enh["status"] == "failed":
+                                reason = current_enh.get("error_message") if current_enh else "missing enhancement run"
+                                raise RuntimeError(f"Enhancement run {enhancement_run_id} failed: {reason}")
                             break
 
                     with cond:
                         cond.wait(timeout=poll_interval_sec)
 
                 tracks = tracker.summarize(mission_id)
-                self.pool_store.set_detection_run_status(
-                    det_run_id, "completed", total_tracks=len(tracks)
-                )
-
                 if sync_to_knowledge:
                     self._sync_primary_run_to_knowledge(
                         mission_id=mission_id,
@@ -400,11 +399,16 @@ class PoolCoordinator:
                         detections_per_frame=synced_dets,
                         tracks=tracks,
                     )
-                self.pool_store.update_mission_status(mission_id, "completed")
+                    self.pool_store.update_mission_status(mission_id, "completed")
+                self.pool_store.set_detection_run_status(
+                    det_run_id, "completed", total_tracks=len(tracks)
+                )
             except Exception as exc:
                 self.pool_store.set_detection_run_status(
                     det_run_id, "failed", error_message=str(exc)
                 )
+                if sync_to_knowledge:
+                    self.pool_store.update_mission_status(mission_id, "failed")
 
         self._futures[det_run_id] = self._executor.submit(_consumer_worker)
         return det_run
